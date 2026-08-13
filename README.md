@@ -1,267 +1,423 @@
-# Fire TV 2 (Sloane) Custom OS - Offline Recovery and Unlock Guide
+# Fire TV 2 (Sloane) — complete offline custom-OS procedure
 
-> **Status:** Hardware BootROM unlock procedure verified against the Sloane XDA guide and Amonet v1.1 release.  
-> **Custom ROM installation status:** **Not yet approved for execution.** The LineageOS ZIP is device-matched, but its complete installation requirements have not yet been independently verified. Stop at the TWRP checkpoint described below.
+This guide is for the exact unit already identified:
 
-## Exact target
+- Amazon Fire TV (2nd generation), model `DV83YW`
+- Codename `sloane` / product `AFTVS`
+- Stock firmware observed: Fire OS 5.2.9.5, build `686800820`
+- Host: Steam Deck
+- Unlock route: Amonet v1.1 hardware BootROM method
+- Custom OS: `lineage-12.1-20200413-UNOFFICIAL-sloane.zip`
 
-- Device: Amazon Fire TV (2nd generation)
-- Amazon model: DV83YW
-- Device codename: `sloane`
-- Current firmware observed: Fire OS 5.2.9.5, build 686800820
-- Current state: stock, unrooted, ADB/USB debugging enabled
-- Host computer: Steam Deck
-- Host live environment: FireISO 2.0.0
-- External kit drive in SteamOS: `/run/media/deck/blAIne-476GB-SAM/`
-- External kit drive previously observed in FireISO: `/run/media/root/blAIne-476GB-SAM/`
+The Steam Deck **can** perform the unlock and installation. The Fire TV must be opened because this unrooted firmware is too new for the old software-only `mtk-su` route.
 
-## Why this unit requires the hardware BootROM route
+## What is already finished — do not repeat it
 
-The ADB + temporary-root path in Amonet's `step-1.sh` requires root access. When root is absent, that script attempts to use `mtk-su`. Confirmed support for `mtk-su` on the Fire TV 2 ends at Fire OS 5.2.6.9. This unit is on 5.2.9.5 and is not already rooted.
+- The 7.5 GB FireISO USB was written and verified byte-for-byte.
+- FireISO SHA-256: `bcbe8070f7ac821bed1c9c5ad06811d30b04f3da5273566c519fe840cade742b`.
+- `amonet-sloane-v1.1.zip` was downloaded and passed `unzip -t`.
+- The Lineage ZIP was downloaded.
+- Lineage MD5: `7f04d70a025dd42fb4e42ce2a4c5f447`.
+- The stock full-update file was downloaded.
+- Stock full-update MD5: `7306a97d4d59d1a81189fc00fcdbc8a6`.
+- The XDA thread was saved as PDF and text.
 
-Therefore, do **not** run:
+Do **not** recreate the FireISO USB, redownload these three files, or use the incomplete Git source clone in place of the Amonet release ZIP.
 
-- `step-1.sh`
-- `step-2.sh`
-- `bootrom-step-minimal.sh`
-- an independently downloaded `mtk-su`
+---
 
-The applicable procedure is the non-rooted hardware BootROM path from post #2 of the Sloane XDA guide:
+# Part 1 — finish this at the library
 
-1. `bootrom-step.sh`
-2. Momentarily bridge the documented DAT0 point to the documented GND point during power-up.
-3. `fastboot-step.sh`
-4. Reach unlocked TWRP.
+Everything in Part 1 happens before leaving internet access. Nothing in this part modifies the Fire TV.
 
-## Destructive-action warning
+## 1. Required remaining download: full-resolution Sloane DAT0/GND photograph
 
-This process intentionally writes the Fire TV's preloader, trusted firmware, bootloader, partition table, recovery, and related boot data. It also requires formatting user data.
+This is the only required item that is not yet confirmed in the offline kit.
 
-- A wrong contact point or interrupted write can brick the Fire TV.
-- Use only the full-resolution **Sloane-specific** DAT0/GND board image attached to post #2 of the XDA thread.
-- Do not use a diagram for a Fire Stick, Fire tablet, or another Fire TV generation.
-- Do not begin unless the original Fire TV power supply, the Steam Deck, FireISO media, SAM kit drive, A-to-A **data** cable, keyboard, mouse, and opening/contact tools are all present.
-- Keep the Fire TV's power disconnected until the exact step that calls for it.
-- Do not disconnect power or USB while an Amonet script is writing.
-
-## Prepared and verified artifacts
-
-Local kit directory:
+1. Open [XDA's Sloane unlock thread](https://xdaforums.com/t/unlock-root-twrp-unbrick-firetv-2-sloane.4222331/).
+2. Go to **post #2**, titled **Unbricking / Unlocking with non-rooted Firmware**.
+3. At the bottom of that post, after **Checking USB connection**, open the attachment named `sloane.jpg`.
+4. Open the original/full-resolution image, not its thumbnail.
+5. Save it as:
 
 ```text
-/run/media/deck/blAIne-476GB-SAM/fire-tv-sloane-offline-kit/
+/run/media/deck/blAIne-476GB-SAM/fire-tv-sloane-offline-kit/docs/sloane-DAT0-GND.jpg
 ```
 
-Known artifacts:
+6. Disconnect from Wi-Fi temporarily and open the saved image. Zoom in and verify that both the DAT0 point and GND point are unambiguous.
 
-| Artifact | Verification/status |
-|---|---|
-| `fireiso-2.0.0-amd64.iso` | SHA-256 `bcbe8070f7ac821bed1c9c5ad06811d30b04f3da5273566c519fe840cade742b`; source image and written USB matched byte-for-byte |
-| `downloads/amonet-sloane-v1.1.zip` | ZIP integrity test passed; includes preloader, TZ, LK, TWRP, recovery, GPT, and BootROM payload |
-| `lineage-12.1-20200413-UNOFFICIAL-sloane.zip` | MD5 `7f04d70a025dd42fb4e42ce2a4c5f447`; AndroidFileHost lists it for Amazon Fire TV 2; installation sequence still pending verification |
-| `update-kindle-full_sloane-36.6.8.6_user_686800820.bin` | MD5 `7306a97d4d59d1a81189fc00fcdbc8a6`; retained as stock firmware material, not an instruction to flash it |
-| Saved XDA PDF/text | Offline reference copy |
+Do not use a Fire Stick, Fire tablet, Fire TV Cube, or other Fire TV board photograph.
 
-The old `amonet-sloane` Git source clone is **not** the flashing package because it lacks the release-only `bin/` payloads. Use the extracted **v1.1 release ZIP** only.
+## 2. Optional download: Google Play package
 
-## One-time preparation in SteamOS
+Lineage will boot without Google Apps. The ROM already contains a Leanback TV launcher and Leanback keyboard, but no Play Store.
 
-These commands prepare the verified Amonet release on the SAM drive. They do not touch the Fire TV.
+Download this now if you want the option to add Google Play while still offline at home. It is an old Android 5.1 package; Google services on Android 5.1 may be limited in 2026.
+
+```bash
+KIT="/run/media/deck/blAIne-476GB-SAM/fire-tv-sloane-offline-kit"
+GAPPS="$KIT/downloads/open_gapps-arm64-5.1-tvmini-20220503.zip"
+
+mkdir -p "$KIT/downloads"
+curl -L --fail --retry 5 \
+  -o "$GAPPS" \
+  "https://downloads.sourceforge.net/project/opengapps/arm64/20220503/open_gapps-arm64-5.1-tvmini-20220503.zip"
+
+echo "1c7dbf21e0432ad583b0f41e214b5dcb  $GAPPS" | md5sum -c -
+unzip -t "$GAPPS"
+```
+
+The final two commands must both succeed. `tvmini` is smaller than `tvstock` and preserves more of the ROM's included TV interface.
+
+## 3. Extract the verified Amonet release
+
+This uses the release ZIP that contains the required binary payloads. It does not use the incomplete source clone.
 
 ```bash
 KIT="/run/media/deck/blAIne-476GB-SAM/fire-tv-sloane-offline-kit"
 ZIP="$KIT/downloads/amonet-sloane-v1.1.zip"
 DEST="$KIT/amonet-v1.1"
 
-unzip -t "$ZIP"
 mkdir -p "$DEST"
 unzip -q -o "$ZIP" -d "$DEST"
-chmod +x "$DEST/amonet/"*.sh "$DEST/amonet/modules/"*.py
-
+test -f "$DEST/amonet/bootrom-step.sh" &&
+test -f "$DEST/amonet/fastboot-step.sh" &&
 test -f "$DEST/amonet/bin/preloader.bin" &&
 test -f "$DEST/amonet/bin/tz.img" &&
 test -f "$DEST/amonet/bin/lk.bin" &&
 test -f "$DEST/amonet/bin/twrp.img" &&
-test -f "$DEST/amonet/brom-payload/build/payload.bin" &&
-echo "Amonet v1.1 BootROM kit ready"
+test -f "$DEST/amonet/brom-payload/build/payload.bin"
+```
 
-sha256sum "$ZIP" | tee "$KIT/amonet-sloane-v1.1.sha256"
+Only if the last command returns without an error:
+
+```bash
+chmod +x "$DEST/amonet/"*.sh "$DEST/amonet/modules/"*.py
+echo "Amonet v1.1 release is ready"
 sync
 ```
 
-Before leaving internet access, save the full-resolution `sloane.jpg` attached near the bottom of **post #2**, after the "Checking USB connection" section:
+## 4. Final offline-kit audit
 
-```text
-/run/media/deck/blAIne-476GB-SAM/fire-tv-sloane-offline-kit/docs/sloane-DAT0-GND.jpg
-```
-
-Open the saved image locally and confirm that the DAT0 and GND labels are readable before proceeding.
-
-## Offline hardware unlock procedure
-
-### Phase 1 - Start FireISO and verify the kit
-
-1. Leave the Fire TV disconnected from wall power.
-2. Leave the Fire TV end of the A-to-A cable disconnected.
-3. Boot the Steam Deck from the verified FireISO USB.
-4. Connect the SAM drive, keyboard, mouse, and A-to-A cable to the Steam Deck dock. Do not connect the other end to the Fire TV yet.
-5. Open a terminal.
-6. Confirm the SAM drive's actual FireISO mount path:
+Run this before leaving the library:
 
 ```bash
-findmnt -t ext4
+KIT="/run/media/deck/blAIne-476GB-SAM/fire-tv-sloane-offline-kit"
+ROM="$KIT/lineage-12.1-20200413-UNOFFICIAL-sloane.zip"
+STOCK="$KIT/update-kindle-full_sloane-36.6.8.6_user_686800820.bin"
+
+test -f "$KIT/docs/sloane-DAT0-GND.jpg" || echo "MISSING: full-resolution board image"
+test -f "$KIT/amonet-v1.1/amonet/bootrom-step.sh" || echo "MISSING: extracted Amonet release"
+echo "7f04d70a025dd42fb4e42ce2a4c5f447  $ROM" | md5sum -c -
+echo "7306a97d4d59d1a81189fc00fcdbc8a6  $STOCK" | md5sum -c -
+unzip -t "$KIT/downloads/amonet-sloane-v1.1.zip"
+sync
 ```
 
-The path was previously `/run/media/root/blAIne-476GB-SAM`, but use the path shown during the current boot if it differs.
+The Lineage and stock lines must report `OK`; the Amonet test must end with `No errors detected`; neither `MISSING` warning may appear.
 
-7. Enter the extracted release directory:
+Finally, download this GitHub repository as a ZIP and save it under the kit's `docs/` directory. That gives you this entire guide when the internet is unavailable.
+
+---
+
+# Part 2 — complete offline procedure at home
+
+Part 2 assumes Part 1 passed. It starts where the actual home work begins.
+
+## 1. Tools and physical setup
+
+Have all of these present before opening the Fire TV:
+
+- Steam Deck and its dock/hub
+- verified FireISO USB
+- SAM drive containing `fire-tv-sloane-offline-kit`
+- USB keyboard and mouse
+- USB A-to-A **data** cable
+- original Fire TV power supply
+- HDMI cable and TV/display
+- precision screwdriver and plastic opening tools
+- fine insulated tweezers or another controlled tool for the momentary DAT0-to-GND bridge
+- the saved full-resolution `sloane-DAT0-GND.jpg`
+
+Opening the case and working on the board can damage the box. Do not touch random points, do not drag a tool across components, and do not apply power until the procedure says to do so.
+
+## 2. Open the Sloane and expose the documented contacts
+
+1. Disconnect the Fire TV from wall power, HDMI, Ethernet, and USB.
+2. Open the Fire TV carefully.
+3. Expose the exact board area shown in `sloane-DAT0-GND.jpg`.
+4. Identify the exact DAT0 contact and exact GND contact before connecting anything.
+5. Position the box where the shorting tool cannot slip onto neighboring components.
+
+## 3. Boot the already-prepared FireISO USB
+
+1. Power the Steam Deck completely off.
+2. Connect the FireISO USB, SAM drive, keyboard, mouse, and A-to-A cable to the Deck's dock.
+3. Leave the Fire TV end of the A-to-A cable disconnected.
+4. Hold **Volume Down**, press **Power**, and select the FireISO USB from the Steam Deck boot manager.
+5. Open a terminal in FireISO.
+
+FireISO normally opens a root shell. Confirm it:
 
 ```bash
-cd "/run/media/root/blAIne-476GB-SAM/fire-tv-sloane-offline-kit/amonet-v1.1/amonet"
+id -u
+```
+
+It must print `0`.
+
+Find the SAM mount automatically and enter the extracted release directory:
+
+```bash
+SAM="$(findmnt -nr -S LABEL=blAIne-476GB-SAM -o TARGET)"
+test -n "$SAM" || { echo "SAM drive not mounted"; false; }
+cd "$SAM/fire-tv-sloane-offline-kit/amonet-v1.1/amonet"
 pwd
 test -f ./bootrom-step.sh &&
 test -f ./fastboot-step.sh &&
 test -f ./bin/twrp.img &&
-echo "Correct Amonet directory"
+echo "Correct Amonet v1.1 directory"
 ```
 
 Do not continue unless the final confirmation appears.
 
-8. FireISO normally opens a root shell. Confirm:
-
-```bash
-id
-```
-
-The result must show `uid=0(root)`.
-
-9. Stop ModemManager if it exists:
+Stop ModemManager if it exists:
 
 ```bash
 systemctl stop ModemManager 2>/dev/null || true
 ```
 
-### Phase 2 - Enter the Fire TV's BootROM mode
+## 4. Enter hardware BootROM mode and unlock
 
-1. With the Fire TV still unpowered and its USB cable still disconnected, start:
+1. Confirm again that the Fire TV has no power.
+2. In the Amonet directory, run:
 
 ```bash
 ./bootrom-step.sh
 ```
 
-2. Wait until the script reports:
+3. Wait for:
 
 ```text
 Waiting for bootrom
 ```
 
-3. Connect the A-to-A data cable to the Fire TV.
-4. Using the full-resolution Sloane diagram, bridge **only** the documented DAT0 contact to the documented GND contact.
-5. While maintaining that bridge, connect the Fire TV's original power supply.
-6. When the script explicitly tells you to remove the short:
-   - remove the DAT0-to-GND bridge;
-   - press Enter once.
-7. Do not disconnect power or USB. Wait for the script to finish.
+4. Connect the A-to-A data cable to the Fire TV.
+5. Using only the Sloane photograph, bridge the documented DAT0 point to the documented GND point.
+6. While maintaining that bridge, connect the Fire TV's original power supply.
+7. When the script explicitly tells you to remove the short, remove it.
+8. Press Enter once when requested.
+9. Do not disconnect power or USB while the script writes. Wait for it to finish.
 
-Correct BootROM USB identity:
-
-```text
-0e8d:0003  MediaTek Boot ROM
-```
-
-The XDA guide shows it as:
+The correct USB BootROM identity is:
 
 ```text
-ID 0e8d:0003 MediaTek Inc. MT6227 phone
+0e8d:0003
 ```
 
-Wrong mode:
+If you see `0e8d:2000`, that is preloader mode, not BootROM. Disconnect Fire TV power and USB and restart this section. If detection is unreliable, XDA recommends a different USB port, preferably USB 2.0.
 
-```text
-0e8d:2000 MediaTek Preloader
-```
+The script should finish with the Fire TV in hacked fastboot mode, commonly shown by a static white Amazon logo and blinking white LED.
 
-If `0e8d:2000` appears, do not run `fastboot-step.sh`. Disconnect Fire TV power and USB, then restart the BootROM-entry sequence from its beginning. The XDA guide recommends trying another USB port, preferably USB 2.0, if detection is unreliable.
+## 5. Install unlocked TWRP
 
-The BootROM script should finish by placing the Fire TV into hacked fastboot mode. The guide describes this as a static white Amazon logo with a blinking white LED.
-
-### Phase 3 - Install and boot unlocked TWRP
-
-The XDA guide states that TWRP exposes USB ADB for only a short window unless a property is set. Before running the fastboot step, open a second FireISO terminal and leave this exact command waiting:
+Before running the fastboot step, open a second FireISO terminal and leave this waiting:
 
 ```bash
 adb wait-for-recovery && adb shell setprop twrp.usb.mode 0
 ```
 
-Return to the first terminal, which must still be in the Amonet v1.1 directory, and run:
+Return to the first terminal, still in the Amonet directory, and run:
 
 ```bash
 ./fastboot-step.sh
 ```
 
-Do not disconnect the Fire TV. The script should install and boot unlocked TWRP. Confirm that the second terminal completes without an error and then check:
+It flashes the Amonet TWRP image to `recovery_x`, sets the recovery boot request, and reboots. Do not disconnect anything.
+
+When TWRP appears, confirm ADB from the second terminal:
 
 ```bash
 adb devices
 ```
 
-Expected state: one device listed as `recovery` or `device`, not `unauthorized`.
+One device must appear as `recovery` or `device`, not `unauthorized`.
 
-### Phase 4 - Required TWRP data format
+## 6. Format data once
 
-The Sloane guide requires formatting data after reaching unlocked TWRP:
+The Amonet Sloane guide requires this after the unlocked TWRP is installed.
 
-- In TWRP, choose **Wipe > Format Data**.
-- Enter `YES` when prompted.
-- This erases the Fire TV's internal user data.
+Either use TWRP's screen:
 
-The thread documents mouse/keyboard input, ADB, and TWRP's ADB command line as interaction options. If the TWRP interface cannot be controlled safely, stop and preserve TWRP/ADB access instead of improvising.
+```text
+Wipe > Format Data > type YES
+```
 
-## Mandatory stop point
+or run the equivalent from FireISO:
 
-**Stop after unlocked TWRP is running and data has been formatted.**
+```bash
+adb shell twrp format data
+```
 
-Do not install the Lineage ZIP yet based solely on the earlier ChatGPT-generated PDF. That PDF clipped command paths and included a ROM-installation sequence that was later withdrawn.
+Then restart TWRP, preserving USB ADB again:
 
-Before ROM installation is added here, verify all of the following from the actual Sloane Lineage package or its original release thread:
+```bash
+adb shell twrp reboot recovery
+adb wait-for-recovery
+adb shell setprop twrp.usb.mode 0
+```
 
-- required wipe set and order;
-- required base/stock firmware;
-- whether Google Apps are supported or must be omitted;
-- whether the ROM includes its own boot image;
-- whether any Sloane-specific partition target is required;
-- whether installation should use TWRP UI, ADB sideload, or a pushed ZIP;
-- first-boot behavior and rollback procedure.
+## 7. Verify and transfer the Sloane Lineage ROM
 
-## Recovery notes from the Sloane XDA guide
+In the FireISO terminal:
 
-- If the device has no display output or stops at the white Amazon logo, use post #2's BootROM/unbrick procedure rather than the ADB-root procedure.
-- If a type-1 brick automatically enumerates as `0e8d:0003`, opening/shorting may not be necessary for that recovery attempt.
-- `0e8d:2000` is preloader mode, not the required BootROM mode.
-- After the unlock, the new layout places real boot/recovery images in `boot_x` and `recovery_x`; the exploit occupies the original boot/recovery partitions.
-- Do not flash boot or recovery images from Fire OS unless their Sloane-specific targets have been confirmed.
-- Keep the stock full-update file and Amonet release available; do not flash either as an improvised repair.
+```bash
+SAM="$(findmnt -nr -S LABEL=blAIne-476GB-SAM -o TARGET)"
+KIT="$SAM/fire-tv-sloane-offline-kit"
+ROM="$KIT/lineage-12.1-20200413-UNOFFICIAL-sloane.zip"
 
-## Authoritative references
+echo "7f04d70a025dd42fb4e42ce2a4c5f447  $ROM" | md5sum -c -
+adb push "$ROM" /sdcard/lineage-sloane.zip
+```
 
-- [Sloane unlock/root/TWRP/unbrick thread](https://xdaforums.com/t/unlock-root-twrp-unbrick-firetv-2-sloane.4222331/)
-- [Amonet Sloane source](https://github.com/chaosmaster/amonet-sloane)
-- [FireISO releases](https://github.com/amonet-kamakiri/fireiso/releases)
-- [LineageOS 12.1 Sloane files on AndroidFileHost](https://androidfilehost.com/?flid=301842&w=files)
-- [Official TWRP command-line guide](https://twrp.me/faq/openrecoveryscript.html)
+Do not install if the MD5 check fails.
 
-## Evidence status
+The actual ZIP was independently inspected. It:
 
-| Statement | Status |
-|---|---|
-| Amonet v1.1 archive is intact and contains release payloads | Verified locally from the user's output |
-| FireISO USB matches the downloaded ISO | Verified locally from the user's hashes |
-| Fire OS 5.2.9.5 cannot use the confirmed Fire TV 2 mtk-su range | Verified against the published supported-device range |
-| Full BootROM procedure requires Sloane DAT0-to-GND contact unless the box already enumerates in BootROM | Verified from XDA post #2 |
-| `bootrom-step.sh` followed by `fastboot-step.sh` reaches unlocked TWRP | Verified from XDA post #2 and release scripts |
-| Lineage ZIP is named for and hosted under Amazon Fire TV 2/Sloane | Verified from AndroidFileHost |
-| Exact Lineage installation procedure | **Pending; do not execute** |
+- asserts that the device is `sloane`;
+- identifies itself as Android 5.1.1 for ARM64;
+- contains Leanback Launcher and Leanback IME;
+- formats and writes the Sloane `/system` partition;
+- contains and writes its own `boot.img`.
+
+Amonet's unlocked TWRP remaps boot/recovery image writes to the new `boot_x`/`recovery_x` layout, as documented by the Amonet author.
+
+## 8. Install Lineage
+
+Run:
+
+```bash
+adb shell twrp install /sdcard/lineage-sloane.zip
+```
+
+Read the complete output. Continue only if TWRP reports a successful installation. If it reports an assertion, mount, write, or signature error, do not reboot; use the recovery section below.
+
+## 9. Optional: install Google Apps before the first Lineage boot
+
+Skip this section if you want Lineage without Google Play.
+
+If you downloaded the optional package at the library, flash it **now, before the first Lineage boot**:
+
+```bash
+GAPPS="$KIT/downloads/open_gapps-arm64-5.1-tvmini-20220503.zip"
+echo "1c7dbf21e0432ad583b0f41e214b5dcb  $GAPPS" | md5sum -c -
+adb push "$GAPPS" /sdcard/open-gapps-tvmini.zip
+adb shell twrp install /sdcard/open-gapps-tvmini.zip
+```
+
+Do not reboot between Lineage and GApps. If the GApps installer fails, return to the clean-install procedure: format data, reinstall Lineage, and boot without GApps.
+
+## 10. Finish and perform the first boot
+
+After every selected ZIP reports success:
+
+```bash
+adb shell twrp wipe cache
+adb shell twrp wipe dalvik
+adb shell twrp reboot
+```
+
+Leave power connected. The first Lineage boot can take substantially longer than later boots; allow up to 20 minutes before treating it as stuck.
+
+Expected result: the Lineage/Cyanogen Android TV setup and Leanback launcher. If you skipped GApps, there will be no Play Store; APKs can be sideloaded later.
 
 ---
 
-This document deliberately stops where the evidence stops. Update the ROM-installation section only after validating the actual Sloane package and its original installation guidance.
+# Offline recovery and rollback
+
+## Save the TWRP log before rebooting after any installation failure
+
+```bash
+mkdir -p "$KIT/logs"
+adb pull /tmp/recovery.log "$KIT/logs/recovery-$(date +%Y%m%d-%H%M%S).log"
+```
+
+## Return to TWRP from a boot loop
+
+If the Amonet boot exploit is still present, connect the powered Fire TV to FireISO over the A-to-A cable, enter the Amonet v1.1 directory, and run:
+
+```bash
+./boot-recovery.sh
+```
+
+XDA documents this as the recovery-entry command after unlocking. If it is not detected, disconnect Fire TV power, start the command again, and reconnect power.
+
+Then restore persistent recovery ADB:
+
+```bash
+adb wait-for-recovery && adb shell setprop twrp.usb.mode 0
+```
+
+For a failed first Lineage boot, the clean retry is:
+
+1. Format data again.
+2. Reboot recovery.
+3. Reinstall Lineage.
+4. Omit GApps on the retry.
+5. Wipe cache and Dalvik.
+6. Reboot and wait up to 20 minutes.
+
+## Return to the saved stock Fire OS build
+
+Use only the saved **full** Sloane update. Do not individually flash its partition images.
+
+From TWRP:
+
+```bash
+STOCK="$KIT/update-kindle-full_sloane-36.6.8.6_user_686800820.bin"
+echo "7306a97d4d59d1a81189fc00fcdbc8a6  $STOCK" | md5sum -c -
+adb push "$STOCK" /sdcard/stock-sloane-686800820.zip
+adb shell twrp install /sdcard/stock-sloane-686800820.zip
+```
+
+The `.bin` is a full update ZIP; the destination is deliberately named `.zip` for TWRP. The XDA author states that unlocked TWRP protects LK, Preloader, and TZ while installing full stock updates. Incremental updates must not be used.
+
+Only after TWRP reports success:
+
+```bash
+adb shell twrp format data
+adb shell twrp wipe cache
+adb shell twrp wipe dalvik
+adb shell twrp reboot
+```
+
+If stock Fire OS boots but unlocked TWRP is later lost or the bootloader behavior changes, the hardware BootROM procedure can be repeated with the saved Amonet release.
+
+## If TWRP is inaccessible
+
+- If `lsusb` shows `0e8d:0003`, the box is already in BootROM; rerun `bootrom-step.sh` without guessing at other flash commands.
+- If it shows `0e8d:2000`, retry the documented DAT0-to-GND BootROM entry.
+- Once hacked fastboot is restored, rerun `fastboot-step.sh` to restore unlocked TWRP.
+- Do not flash generic boot, recovery, GPT, LK, TZ, or preloader images manually.
+
+---
+
+# Files that are intentionally not part of the normal procedure
+
+- `step-1.sh` / `step-2.sh`: the ADB + temporary-root route; not applicable to this stock, unrooted Fire OS 5.2.9.5 unit.
+- `bootrom-step-minimal.sh`: belongs to the already-rooted/TWRP downgrade route, not the full non-rooted hardware path being used here.
+- the old `amonet-sloane` Git clone: source-only checkout without the v1.1 release payloads.
+- `amonet-sloane-gptfix.zip`: not needed for the normal unlock/install and should not be improvised as a repair.
+- prerooted Fire OS ROMs: XDA warns they can disable unlocked TWRP.
+
+# Primary references
+
+- [XDA: Fire TV 2 Sloane unlock/root/TWRP/unbrick](https://xdaforums.com/t/unlock-root-twrp-unbrick-firetv-2-sloane.4222331/)
+- [Amonet Sloane source](https://github.com/chaosmaster/amonet-sloane)
+- [FireISO releases](https://github.com/amonet-kamakiri/fireiso/releases)
+- [AndroidFileHost: Sloane Lineage files](https://androidfilehost.com/?flid=301842&w=files)
+- [Lineage Sloane build page and MD5](https://androidfilehost.com/?fid=4349826312261770104)
+- [FTVDB: exact stock build 686800820 and MD5](https://ftvdb.com/firetv/firmware/com.amazon.sloane.android.os/7306a97d4d59d1a81189fc00fcdbc8a6-686800820/)
+- [Official TWRP command-line guide](https://twrp.me/faq/openrecoveryscript.html)
+- [OpenGApps ARM64 archive](https://sourceforge.net/projects/opengapps/files/arm64/20220503/)
+
+This is an offline execution guide, not a claim that the operation is risk-free. Stop on any unexpected error rather than substituting a similarly named script or image.
