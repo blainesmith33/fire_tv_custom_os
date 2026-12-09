@@ -1,5 +1,7 @@
 # Fire TV 2 (Sloane) — complete offline custom-OS procedure
 
+> **Repository status (2026-12-08):** Documentation only. Preparation results below are historical records; the current offline kit and successful installation have not been independently verified.
+
 This guide is for the exact unit already identified:
 
 - Amazon Fire TV (2nd generation), model `DV83YW`
